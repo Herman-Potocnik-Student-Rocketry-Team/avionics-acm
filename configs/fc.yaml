@@ -7,5 +7,12 @@ mcu:
   ref: STM32H753ZITx
   pin_data: STM32CubeMX-DB.6.0.190
 buses: []
-devices: []
+devices:
+  - id: tmp102_1
+    name: TMP102-1
+    part: TMP102AIDRLR
+    protocol: i2c
+    address: "0x48"
+    pins:
+      - { name: PIN1, function: GPIO_Input }
 pins: []
