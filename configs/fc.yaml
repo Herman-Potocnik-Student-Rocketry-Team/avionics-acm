@@ -13,6 +13,9 @@ devices:
     part: TMP102AIDRLR
     protocol: i2c
     address: "0x48"
+    links:
+      - { label: Datasheet, url: https://www.ti.com/lit/ds/symlink/tmp102.pdf?ts=1797818127410 }
     pins:
       - { name: PIN1, function: GPIO_Input }
+    notes: To je en od nekritičnih temperaturnih senzorjev
 pins: []
