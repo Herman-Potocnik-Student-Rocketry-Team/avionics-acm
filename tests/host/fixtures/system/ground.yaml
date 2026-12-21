@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: ground
+name: Ground Station
+team: RFC
+mcu: null
+buses: []
+devices: []
+pins: []
+connections:
+  - { id: telemetry_rf, kind: rf }

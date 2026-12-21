@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: fc
+name: Main Flight Computer
+team: Main FC
+mcu:
+  ref: STM32H753ZITx
+  pin_data: STM32CubeMX-DB.6.0.190
+buses:
+  - id: fdcan1
+    kind: can
+    instance: FDCAN1
+    label: Avionics CAN
+    connection: avionics_can
+    pins: { TX: PD1, RX: PD0 }
+devices:
+  - id: can_xcvr
+    name: CAN transceiver
+    protocol: can
+    bus: fdcan1
+pins:
+  - { pin: PB3, function: GPIO_Output, label: ARM, connection: arm }
+connections:
+  - { id: rail_5v, kind: power, notes: From the PSU }

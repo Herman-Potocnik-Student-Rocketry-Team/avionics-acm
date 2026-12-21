@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: fc
+name: Deliberately broken board
+team: Test
+mcu:
+  ref: STM32H753ZITx
+  pin_data: STM32CubeMX-DB.6.0.190
+buses:
+  # two buses fight over PA5
+  - id: sens_a
+    kind: spi
+    instance: SPI1
+    pins: { SCK: PA5, MISO: PA6, MOSI: PA7 }
+  - id: sens_b
+    kind: spi
+    instance: SPI6
+    pins: { SCK: PA5, MISO: PG12, MOSI: PB0 }
+devices: []
+pins: []

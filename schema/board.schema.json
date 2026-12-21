@@ -1,0 +1,370 @@
+{
+  "$id": "board.schema.json",
+  "title": "Avionics board pin configuration",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Must equal the file name without .yaml."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "team": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mcu": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ST RefName such as STM32H753ZITx, or custom:<id> for a definition in pin-data/custom/."
+            },
+            "pin_data": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Pin data tag the config was written against, or \"custom\"."
+            }
+          },
+          "required": [
+            "ref",
+            "pin_data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "null while the MCU is undecided."
+    },
+    "buses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Unique within the board. Devices refer to the bus by this id."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spi",
+              "i2c",
+              "uart",
+              "can",
+              "sdmmc",
+              "qspi",
+              "usb",
+              "other"
+            ]
+          },
+          "instance": {
+            "default": null,
+            "description": "MCU peripheral instance, e.g. SPI1. Leave out while only the need for a bus is known.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "connection": {
+            "default": null,
+            "description": "Name of the board-to-board connection this bus is this board's end of. Ends on other boards with the same name are the same connection.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pins": {
+            "default": {},
+            "description": "Role to MCU pin, e.g. SCK: PA5. null marks a role as deliberately not connected.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Peripheral buses the board needs or has assigned."
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Unique within the board."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "part": {
+            "default": "",
+            "description": "Part number, free text.",
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "spi",
+              "i2c",
+              "uart",
+              "can",
+              "sdmmc",
+              "qspi",
+              "usb",
+              "gpio",
+              "analog",
+              "other"
+            ]
+          },
+          "bus": {
+            "default": null,
+            "description": "Id of the bus this device is on.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "default": null,
+            "description": "Bus address where relevant, e.g. \"0x48\" for I2C.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pins": {
+            "default": [],
+            "description": "Device lines to the MCU besides the shared bus lines, e.g. chip-select and interrupts.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Pin name on the device, e.g. CS or INT1."
+                },
+                "pin": {
+                  "default": null,
+                  "description": "MCU pin it connects to. Leave out until decided.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "function": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "GPIO_Input, GPIO_Output, GPIO_EXTI, GPIO_Analog, or an ST signal name such as TIM3_CH3."
+                }
+              },
+              "required": [
+                "name",
+                "function"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "protocol"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Sensors, radios, memories and other parts wired to the MCU."
+    },
+    "pins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pin": {
+            "type": "string",
+            "minLength": 1,
+            "description": "MCU pin, e.g. PB0."
+          },
+          "function": {
+            "type": "string",
+            "minLength": 1,
+            "description": "GPIO_Input, GPIO_Output, GPIO_EXTI, GPIO_Analog, or an ST signal name such as TIM3_CH3."
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "connection": {
+            "default": null,
+            "description": "Name of the board-to-board signal line this pin is this board's end of.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "function"
+        ],
+        "additionalProperties": false
+      },
+      "description": "MCU pins used directly, not through a device."
+    },
+    "connections": {
+      "default": [],
+      "description": "Ends of board-to-board connections that use no MCU pin on this board: power rails, RF links, and signal lines whose pin is not chosen yet.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Name of the connection, shared with the other boards on it."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "signal",
+              "power",
+              "rf",
+              "other"
+            ],
+            "description": "signal: a line whose MCU pin is not chosen yet. power, rf, other: no MCU pin is involved."
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "team",
+    "mcu",
+    "buses",
+    "devices",
+    "pins"
+  ],
+  "additionalProperties": false
+}

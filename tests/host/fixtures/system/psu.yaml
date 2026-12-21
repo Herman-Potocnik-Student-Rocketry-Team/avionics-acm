@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: psu
+name: Power Supply Unit
+team: PSU
+mcu: null
+buses: []
+devices: []
+pins: []
+connections:
+  - { id: arm, kind: signal }
+  - { id: rail_5v, kind: power }
+  - { id: umbilical, kind: other }

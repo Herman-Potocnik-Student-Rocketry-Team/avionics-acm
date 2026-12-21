@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: bb
+name: Black box
+team: BB
+mcu: null
+buses: []
+devices: []
+pins: []

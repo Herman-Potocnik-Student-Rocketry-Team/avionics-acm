@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: beta
+name: Beta
+team: B
+mcu: null
+buses:
+  - id: uart
+    kind: uart
+    connection: shared_bus
+devices: []
+pins: []

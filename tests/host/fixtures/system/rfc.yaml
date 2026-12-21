@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: rfc
+name: RF Communications
+team: RFC
+mcu: null
+buses:
+  - id: can
+    kind: can
+    connection: avionics_can
+devices: []
+pins: []
+connections:
+  - { id: rail_5v, kind: power }
+  - { id: telemetry_rf, kind: rf }

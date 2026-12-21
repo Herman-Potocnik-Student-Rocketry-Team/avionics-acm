@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: fc
+name: Main Flight Computer
+team: Main FC
+mcu:
+  ref: STM32H753ZITx
+  pin_data: STM32CubeMX-DB.6.0.190
+buses: []
+devices: []
+pins: []

@@ -1,0 +1,7 @@
+ref: custom:example-module
+package: MODULE4
+pins:
+  - { name: GND, position: 1, type: power }
+  - { name: IO4, position: 2, signals: [SPI2_SCK, { name: ADC1_IN4, af: 2 }] }
+  - { name: IO5, position: 3, signals: [SPI2_MISO] }
+  - { name: EN, position: "4", type: reset }

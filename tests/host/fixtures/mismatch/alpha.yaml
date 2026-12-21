@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: alpha
+name: Alpha
+team: A
+mcu: null
+buses:
+  - id: can
+    kind: can
+    connection: shared_bus
+devices: []
+pins: []

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check board configs (schema, canonical form, design checks)
+        run: npm run check:configs
+      - name: Check that the JSON Schema is up to date
+        run: npm run schema -- --check
+      - run: npm test
+      - run: npm run build
