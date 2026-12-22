@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CONFIG_DIR } from '../../config'
 import type { McuPin } from '../../core/mcu'
 import { BUS_KINDS, GPIO_FUNCTIONS, KINDS, isGpioFunction, orderRoles, signalName, type BusKind } from '../../core/protocols'
@@ -30,7 +30,7 @@ import {
 } from '../../state/actions'
 import { routeHref, useSystem, type BoardStatus } from '../../state/hooks'
 import { useStore, type Selection } from '../../state/store'
-import { Field } from '../common'
+import { Field, IdField, RequiredText } from '../common'
 
 const GPIO_LABELS: Record<string, string> = {
   GPIO_Input: 'GPIO input',
@@ -42,65 +42,6 @@ const GPIO_LABELS: Record<string, string> = {
 function useEdit(boardId: string) {
   const edit = useStore((state) => state.edit)
   return (recipe: (board: Board) => void) => edit(boardId, recipe)
-}
-
-/** Text field for an id: applied when the field loses focus, rejected with a message when unusable. */
-function IdField({ value, onCommit, label = 'Id', hint }: { value: string; onCommit: (next: string) => boolean; label?: string; hint?: string }) {
-  const [text, setText] = useState(value)
-  const [bad, setBad] = useState(false)
-  useEffect(() => {
-    setText(value)
-    setBad(false)
-  }, [value])
-  return (
-    <Field label={label} hint={bad ? 'Lowercase letters, digits and underscores, starting with a letter, not already used.' : hint}>
-      <input
-        className="input mono"
-        value={text}
-        aria-invalid={bad}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => {
-          if (text === value) return
-          setBad(!onCommit(text))
-        }}
-      />
-    </Field>
-  )
-}
-
-/**
- * Text input for a value that may not be empty. The field itself can be emptied while
- * typing, so a name can be deleted and retyped. The stored value follows the field
- * whenever there is text. A field left empty is an edit given up: it goes back to what
- * it held when the editing started.
- */
-function RequiredText({ value, onCommit, className = 'input', label }: { value: string; onCommit: (next: string) => void; className?: string; label?: string }) {
-  const [text, setText] = useState(value)
-  const [stored, setStored] = useState(value)
-  const before = useRef(value)
-  // The stored value changed (our own edit, or another row or device now shows here): show it.
-  if (stored !== value) {
-    setStored(value)
-    setText(value)
-  }
-  return (
-    <input
-      className={className}
-      aria-label={label}
-      value={text}
-      onFocus={() => (before.current = value)}
-      onChange={(event) => {
-        setText(event.target.value)
-        if (event.target.value !== '') onCommit(event.target.value)
-      }}
-      onBlur={() => {
-        if (text !== '') return
-        // Deleting character by character stored each shorter name on the way; undo that too.
-        setText(before.current)
-        if (before.current !== value) onCommit(before.current)
-      }}
-    />
-  )
 }
 
 function describeUse(use: PinUse): string {

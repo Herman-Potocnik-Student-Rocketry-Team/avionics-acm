@@ -15,6 +15,22 @@ export type Selection =
   | { type: 'connection'; connectionId: string }
   | null
 
+/** What is selected on a board's diagram, each list in the order it was selected. Auto-connect starts from the first box. */
+export interface ArchSelection {
+  /** Boxes and notes. */
+  items: string[]
+  lines: string[]
+}
+
+export const NO_ARCH_SELECTION: ArchSelection = { items: [], lines: [] }
+
+/** A box, note or line to select and bring into view when its board's diagram is shown. */
+export interface ArchFocus {
+  boardId: string
+  itemId?: string
+  lineId?: string
+}
+
 /** What the next click on a chip pin will be assigned to. */
 export type PickTarget =
   | { type: 'bus-role'; busId: string; role: string }
@@ -49,6 +65,9 @@ interface State {
   order: string[]
   mcus: Record<string, McuState>
   selection: Record<string, Selection>
+  /** Selection on each board's diagram. Not part of the undo history: it is only where the user is looking. */
+  archSelection: Record<string, ArchSelection>
+  archFocus: ArchFocus | null
   picking: PickTarget | null
   canUndo: boolean
   canRedo: boolean
@@ -59,6 +78,8 @@ interface State {
   discardDraft: (boardId: string) => void
   createBoard: (id: string, name: string, team: string) => void
   select: (boardId: string, selection: Selection) => void
+  selectArch: (boardId: string, selection: ArchSelection) => void
+  setArchFocus: (focus: ArchFocus | null) => void
   setPicking: (target: PickTarget | null) => void
   ensureMcu: (ref: string) => void
   /** Take back the last step, on every board it touched. */
@@ -180,6 +201,8 @@ export const useStore = create<State>((set, get) => {
     ...initialBoards(),
     mcus: {},
     selection: {},
+    archSelection: {},
+    archFocus: null,
     picking: null,
     canUndo: false,
     canRedo: false,
@@ -247,6 +270,10 @@ export const useStore = create<State>((set, get) => {
     },
 
     select: (boardId, selection) => set((state) => ({ selection: { ...state.selection, [boardId]: selection }, picking: null })),
+
+    selectArch: (boardId, selection) => set((state) => ({ archSelection: { ...state.archSelection, [boardId]: selection } })),
+
+    setArchFocus: (focus) => set({ archFocus: focus }),
 
     setPicking: (target) => set({ picking: target }),
 

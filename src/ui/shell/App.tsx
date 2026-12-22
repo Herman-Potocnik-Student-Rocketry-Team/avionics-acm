@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { APP_TITLE } from '../../config'
-import { routeHref, useBoardStatus, useRoute } from '../../state/hooks'
+import { routeHref, useBoardStatus, useRoute, type BoardMode } from '../../state/hooks'
 import { currentBoard, useStore } from '../../state/store'
 import { typedInFocusedField } from '../../state/typing'
 import { BoardView } from '../board/BoardView'
@@ -8,10 +8,15 @@ import { Dialog, Field, SeverityBadges } from '../common'
 import { Overview } from '../overview/Overview'
 import { ProposeDialog } from '../propose/ProposeDialog'
 
-function BoardTab({ boardId, active }: { boardId: string; active: boolean }) {
+// The diagram views bring a drawing library with them. They are loaded when first opened,
+// so the pin view starts as fast as before.
+const ArchView = lazy(() => import('../arch/ArchView').then((module) => ({ default: module.ArchView })))
+const PlaneView = lazy(() => import('../arch/PlaneView').then((module) => ({ default: module.PlaneView })))
+
+function BoardTab({ boardId, active, mode }: { boardId: string; active: boolean; mode: BoardMode }) {
   const { entry, board, counts } = useBoardStatus(boardId)
   return (
-    <a className="tab" href={routeHref({ view: 'board', id: boardId })} aria-current={active ? 'page' : undefined}>
+    <a className="tab" href={routeHref({ view: 'board', id: boardId, mode })} aria-current={active ? 'page' : undefined}>
       {board?.name ?? boardId}
       {entry?.draft && <span className="tab-dot" title="Edited in this browser, not proposed yet" />}
       {entry?.published && !board ? <span className="badge badge-error">!</span> : <SeverityBadges counts={counts} />}
@@ -132,12 +137,29 @@ function HistoryControls({ shownBoardId }: { shownBoardId: string | null }) {
   )
 }
 
+/** The two views of one board, side by side in the header: same board, same draft, same proposal. */
+function ModeSwitch({ boardId, mode }: { boardId: string; mode: BoardMode }) {
+  return (
+    <nav className="seg" aria-label="View of this board">
+      <a href={routeHref({ view: 'board', id: boardId, mode: 'pins' })} aria-current={mode === 'pins' ? 'page' : undefined} title="MCU, buses, devices and pins">
+        Pins
+      </a>
+      <a href={routeHref({ view: 'board', id: boardId, mode: 'architecture' })} aria-current={mode === 'architecture' ? 'page' : undefined} title="Block diagram of the board">
+        Architecture
+      </a>
+    </nav>
+  )
+}
+
 export function App() {
   const route = useRoute()
   const order = useStore((state) => state.order)
   const activeEntry = useStore((state) => (route.view === 'board' ? state.boards[route.id] : undefined))
   const [dialog, setDialog] = useState<{ type: 'propose'; boardId: string } | { type: 'new' } | null>(null)
   const canPropose = !!activeEntry?.draft && !!currentBoard(activeEntry)
+  // A board tab opens the view the user is in: from a diagram to that board's diagram, otherwise to its pins.
+  const tabMode: BoardMode = route.view === 'architecture' ? 'architecture' : route.view === 'board' ? route.mode : 'pins'
+  const onPropose = (boardId: string) => setDialog({ type: 'propose', boardId })
 
   return (
     <div className="app">
@@ -147,13 +169,17 @@ export function App() {
           <a className="tab" href={routeHref({ view: 'overview' })} aria-current={route.view === 'overview' ? 'page' : undefined}>
             Overview
           </a>
+          <a className="tab" href={routeHref({ view: 'architecture' })} aria-current={route.view === 'architecture' ? 'page' : undefined} title="The block diagrams of all boards on one plane">
+            Architecture
+          </a>
           {order.map((id) => (
-            <BoardTab key={id} boardId={id} active={route.view === 'board' && route.id === id} />
+            <BoardTab key={id} boardId={id} active={route.view === 'board' && route.id === id} mode={tabMode} />
           ))}
           <button type="button" className="tab" onClick={() => setDialog({ type: 'new' })}>
             + New board
           </button>
         </nav>
+        {route.view === 'board' && <ModeSwitch boardId={route.id} mode={route.mode} />}
         <HistoryControls shownBoardId={route.view === 'board' ? route.id : null} />
         {route.view === 'board' && (
           <button
@@ -168,7 +194,19 @@ export function App() {
         )}
       </header>
       <main className="app-main">
-        {route.view === 'board' ? <BoardView key={route.id} boardId={route.id} /> : <Overview onPropose={(boardId) => setDialog({ type: 'propose', boardId })} />}
+        <Suspense fallback={<div className="chip-empty">Loading the diagram…</div>}>
+          {route.view === 'board' ? (
+            route.mode === 'architecture' ? (
+              <ArchView key={route.id} boardId={route.id} />
+            ) : (
+              <BoardView key={route.id} boardId={route.id} />
+            )
+          ) : route.view === 'architecture' ? (
+            <PlaneView onPropose={onPropose} />
+          ) : (
+            <Overview onPropose={onPropose} />
+          )}
+        </Suspense>
       </main>
       {dialog?.type === 'propose' && <ProposeDialog boardId={dialog.boardId} onClose={() => setDialog(null)} />}
       {dialog?.type === 'new' && <NewBoardDialog onClose={() => setDialog(null)} />}

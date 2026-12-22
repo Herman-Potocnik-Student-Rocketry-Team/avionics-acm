@@ -6,11 +6,15 @@ import { buildConnections, validateSystem, type Connection, type SystemIssue } f
 import { countBySeverity, validateBoard, type Issue, type Severity } from '../core/validate'
 import { currentBoard, useStore, type BoardEntry, type McuState } from './store'
 
-export type Route = { view: 'overview' } | { view: 'board'; id: string }
+/** The two views of a board: the pin-level configurator and the block diagram. */
+export type BoardMode = 'pins' | 'architecture'
+
+export type Route = { view: 'overview' } | { view: 'architecture' } | { view: 'board'; id: string; mode: BoardMode }
 
 function parseHash(hash: string): Route {
-  const match = /^#\/board\/([a-z0-9_]+)$/.exec(hash)
-  return match?.[1] ? { view: 'board', id: match[1] } : { view: 'overview' }
+  if (hash === '#/architecture') return { view: 'architecture' }
+  const match = /^#\/board\/([a-z0-9_]+)(\/architecture)?$/.exec(hash)
+  return match?.[1] ? { view: 'board', id: match[1], mode: match[2] ? 'architecture' : 'pins' } : { view: 'overview' }
 }
 
 function subscribeHash(callback: () => void): () => void {
@@ -23,8 +27,10 @@ export function useRoute(): Route {
   return useMemo(() => parseHash(hash), [hash])
 }
 
-export function routeHref(route: Route): string {
-  return route.view === 'overview' ? '#/overview' : `#/board/${route.id}`
+/** A board without a mode opens on its pins. */
+export function routeHref(route: { view: 'overview' } | { view: 'architecture' } | { view: 'board'; id: string; mode?: BoardMode }): string {
+  if (route.view === 'board') return `#/board/${route.id}${route.mode === 'architecture' ? '/architecture' : ''}`
+  return route.view === 'architecture' ? '#/architecture' : '#/overview'
 }
 
 /** All boards as they currently stand (drafts included) and the connections between them. */

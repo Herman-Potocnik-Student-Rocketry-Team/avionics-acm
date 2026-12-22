@@ -6,6 +6,7 @@ import { routeHref, useSystem, type BoardStatus } from '../../state/hooks'
 import type { BoardEntry } from '../../state/store'
 import { SeverityBadges } from '../common'
 import { ConnectionPanel } from './ConnectionPanel'
+import { EditedStrip } from './EditedStrip'
 import { kindVars } from './kinds'
 import { NewConnectionDialog } from './NewConnectionDialog'
 
@@ -124,7 +125,6 @@ export function SystemView({ statuses, onPropose }: { statuses: BoardStatus[]; o
   const columns = statuses.filter((status): status is Column => !!status.board && !!status.entry)
   const colOf = new Map(columns.map((status, index) => [status.board.id, index]))
   const selected = system.connections.find((connection) => connection.id === selectedId) ?? null
-  const edited = columns.filter((status) => status.entry.draft)
   const rows = system.connections.length
 
   return (
@@ -139,19 +139,7 @@ export function SystemView({ statuses, onPropose }: { statuses: BoardStatus[]; o
         </button>
       </div>
 
-      {edited.length > 0 && (
-        <div className="edited-strip">
-          <span>Edited in this browser, not proposed yet:</span>
-          {edited.map((status) => (
-            <span key={status.board.id} className="row">
-              <a href={routeHref({ view: 'board', id: status.board.id })}>{status.board.name}</a>
-              <button type="button" className="btn btn-sm" onClick={() => onPropose(status.board.id)}>
-                Propose
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+      <EditedStrip statuses={statuses} onPropose={onPropose} />
 
       <div className={selected ? 'system-body has-panel' : 'system-body'}>
         <div className="card-surface">

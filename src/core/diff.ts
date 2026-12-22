@@ -2,6 +2,7 @@
 // canonical text, and a short summary in words.
 
 import type { Board } from './schema'
+import { connectionIdsOf } from './system'
 
 export interface DiffLine {
   type: 'same' | 'add' | 'del'
@@ -86,9 +87,10 @@ function listChanges<T>(
 /** Changes in words. `before` is null for a board that is not published yet. */
 export function summariseChanges(before: Board | null, after: Board): string[] {
   if (!before) {
+    const drawn = after.architecture.boxes.length
     return [
       `New board ${after.id} (${after.name})`,
-      `${after.buses.length} buses, ${after.devices.length} devices, ${after.pins.length} direct pins`,
+      `${after.buses.length} buses, ${after.devices.length} devices, ${after.pins.length} direct pins${drawn > 0 ? `, ${drawn} architecture boxes` : ''}`,
     ]
   }
   const out: string[] = []
@@ -103,8 +105,8 @@ export function summariseChanges(before: Board | null, after: Board): string[] {
   listChanges('device', before.devices, after.devices, (device) => device.id, out)
   listChanges('direct pin', before.pins, after.pins, (pin) => pin.pin, out)
 
-  const joinedBefore = connectionIds(before)
-  const joinedAfter = connectionIds(after)
+  const joinedBefore = connectionIdsOf(before)
+  const joinedAfter = connectionIdsOf(after)
   for (const id of joinedAfter) if (!joinedBefore.has(id)) out.push(`Joined connection ${id}`)
   for (const id of joinedBefore) if (!joinedAfter.has(id)) out.push(`Left connection ${id}`)
   const entriesBefore = new Map(before.connections.map((entry) => [entry.id, entry]))
@@ -112,14 +114,11 @@ export function summariseChanges(before: Board | null, after: Board): string[] {
     const previous = entriesBefore.get(entry.id)
     if (previous && JSON.stringify(previous) !== JSON.stringify(entry)) out.push(`Changed connection entry ${entry.id}`)
   }
-  return out
-}
 
-/** Every board-to-board connection the board has an end on. */
-function connectionIds(board: Board): Set<string> {
-  return new Set([
-    ...board.buses.flatMap((bus) => bus.connection ?? []),
-    ...board.pins.flatMap((pin) => pin.connection ?? []),
-    ...board.connections.map((entry) => entry.id),
-  ])
+  listChanges('architecture box', before.architecture.boxes, after.architecture.boxes, (box) => box.id, out)
+  listChanges('architecture note', before.architecture.notes, after.architecture.notes, (note) => note.id, out)
+  listChanges('architecture line', before.architecture.lines, after.architecture.lines, (line) => line.id, out)
+  if (JSON.stringify(before.architecture.legend) !== JSON.stringify(after.architecture.legend)) out.push('Changed the architecture legend')
+  if (JSON.stringify(before.architecture.frame) !== JSON.stringify(after.architecture.frame)) out.push('Moved the board on the architecture plane')
+  return out
 }
