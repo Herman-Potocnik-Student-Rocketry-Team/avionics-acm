@@ -99,6 +99,93 @@ export const McuRefSchema = z.strictObject({
   pin_data: z.string().min(1).describe('Pin data tag the config was written against, or "custom".'),
 })
 
+// ---- Architecture: the board's block diagram. Free-form; the tool attaches no meaning to it. ----
+
+/** Colours a box can take, by name. The same palette as the bus colours of the pin view. */
+export const BOX_COLORS = ['blue', 'emerald', 'violet', 'orange', 'cyan', 'pink', 'lime', 'indigo', 'teal', 'yellow'] as const
+export type BoxColor = (typeof BOX_COLORS)[number]
+
+export const SIDES = ['top', 'right', 'bottom', 'left'] as const
+export type Side = (typeof SIDES)[number]
+
+/** What a line can be marked as. The kinds of board-to-board connections, so a kind has one colour everywhere. */
+export const LINE_KINDS = ['can', 'uart', 'spi', 'i2c', 'usb', 'sdmmc', 'qspi', 'signal', 'power', 'rf', 'other'] as const
+export type LineKind = (typeof LINE_KINDS)[number]
+
+export const LINE_ARROWS = ['none', 'forward', 'both'] as const
+export type LineArrows = (typeof LINE_ARROWS)[number]
+
+export const STROKES = ['solid', 'dashed'] as const
+export type Stroke = (typeof STROKES)[number]
+
+const cell = z.number().int()
+const at = z.tuple([cell, cell]).describe('Position in grid cells, [x, y]. Relative to the parent box when there is one.')
+const size = z.tuple([cell.min(1), cell.min(1)]).describe('Size in grid cells, [width, height].')
+const parent = id.nullable().default(null).describe('Id of the box this one sits inside.')
+
+export const BoxRefSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('mcu') }),
+  z.strictObject({ type: z.literal('device'), id }),
+  z.strictObject({ type: z.literal('bus'), id }),
+])
+
+export const ArchBoxSchema = z.strictObject({
+  id: id.describe('Unique among the boxes and notes of the board. Lines refer to a box by this id.'),
+  name: z.string().min(1),
+  part: text.describe('Part number, free text.'),
+  purpose: text.describe('What the block is for.'),
+  components: z.array(z.string().min(1)).default([]).describe('Parts inside the block, free text.'),
+  owner: text.describe('Person or sub-team responsible.'),
+  links: z.array(LinkSchema).default([]),
+  notes: text,
+  parent,
+  at,
+  size,
+  color: z.enum(BOX_COLORS).nullable().default(null).describe('What a colour means is written in the legend.'),
+  border: z.enum(STROKES).default('solid'),
+  ref: BoxRefSchema.nullable().default(null).describe('The item of the pin-level config this box stands for: the MCU, a device or a bus.'),
+  offboard: z.boolean().default(false).describe('True for a box that stands for something outside this board. Not drawn on the combined plane.'),
+  board: id.nullable().default(null).describe('For an off-board box: id of the board it stands for.'),
+})
+
+export const ArchNoteSchema = z.strictObject({
+  id: id.describe('Unique among the boxes and notes of the board.'),
+  text,
+  parent,
+  at,
+  size,
+})
+
+export const ArchLineSchema = z.strictObject({
+  id: id.describe('Unique among the lines of the board.'),
+  from: id.describe('Id of the box the line starts at.'),
+  from_side: z.enum(SIDES).nullable().default(null).describe('Side of that box. Left out: chosen from where the boxes sit.'),
+  to: id.describe('Id of the box the line ends at.'),
+  to_side: z.enum(SIDES).nullable().default(null),
+  label: text,
+  kind: z.enum(LINE_KINDS).nullable().default(null),
+  arrows: z.enum(LINE_ARROWS).default('none').describe('forward: an arrowhead at the `to` end. both: at both ends.'),
+  style: z.enum(STROKES).default('solid'),
+  connection: connectionRef.describe('For a line into an off-board box: name of the board-to-board connection it draws.'),
+})
+
+export const LegendEntrySchema = z.strictObject({
+  color: z.enum(BOX_COLORS),
+  label: z.string(),
+})
+
+export const ArchitectureSchema = z.strictObject({
+  frame: z.tuple([cell, cell]).nullable().default(null).describe('Where the board sits on the combined plane, in grid cells. Left out until someone places it.'),
+  legend: z.array(LegendEntrySchema).default([]),
+  boxes: z.array(ArchBoxSchema).default([]),
+  notes: z.array(ArchNoteSchema).default([]).describe('Free-standing text on the diagram.'),
+  lines: z.array(ArchLineSchema).default([]),
+})
+
+export function emptyArchitecture(): z.infer<typeof ArchitectureSchema> {
+  return { frame: null, legend: [], boxes: [], notes: [], lines: [] }
+}
+
 export const BoardSchema = z.strictObject({
   schema: z.literal(SCHEMA_VERSION),
   id: id.describe('Must equal the file name without .yaml.'),
@@ -112,8 +199,15 @@ export const BoardSchema = z.strictObject({
     .array(BoardConnectionSchema)
     .default([])
     .describe('Ends of board-to-board connections that use no MCU pin on this board: power rails, RF links, and signal lines whose pin is not chosen yet.'),
+  architecture: ArchitectureSchema.default(emptyArchitecture).describe('Block diagram of the board: boxes, notes and the lines between boxes.'),
 })
 
+export type BoxRef = z.infer<typeof BoxRefSchema>
+export type ArchBox = z.infer<typeof ArchBoxSchema>
+export type ArchNote = z.infer<typeof ArchNoteSchema>
+export type ArchLine = z.infer<typeof ArchLineSchema>
+export type LegendEntry = z.infer<typeof LegendEntrySchema>
+export type Architecture = z.infer<typeof ArchitectureSchema>
 export type Bus = z.infer<typeof BusSchema>
 export type DevicePin = z.infer<typeof DevicePinSchema>
 export type DeviceLink = z.infer<typeof LinkSchema>
@@ -145,7 +239,7 @@ export const CustomMcuSchema = z.strictObject({
 })
 
 export function emptyBoard(boardId: string, name: string, team: string): Board {
-  return { schema: SCHEMA_VERSION, id: boardId, name, team, mcu: null, buses: [], devices: [], pins: [], connections: [] }
+  return { schema: SCHEMA_VERSION, id: boardId, name, team, mcu: null, buses: [], devices: [], pins: [], connections: [], architecture: emptyArchitecture() }
 }
 
 /** One readable line per schema problem, with the path to it. */

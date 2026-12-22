@@ -28,6 +28,25 @@ Each proposal is checked against the other boards as they are on `main`, not aga
 
 To change what an existing connection is (its kind), give it a new name. The boards then move over one proposal at a time, where a change of kind under the same name would fail on the first proposal.
 
+## Block diagrams
+
+Every board tab has a **Pins | Architecture** switch in the header. Both views edit the same draft of the same file, so one **Propose change** sends both.
+
+1. **Draw.** Add a box with **+ Box** or a double-click on the canvas, and name it. Drag boxes on the grid, resize them by their edges, and drop one onto a larger one to nest it. Draw a line by dragging from a side of a box to another box. To join one box to several, Shift-click the boxes (the hub first) and choose **Connect**.
+2. **Describe.** Select a box to fill in its part number, purpose, internal components, owner, links and notes, and to give it a colour. Write what each colour means in the legend on the left. Select a line for its label, kind, arrowheads and style.
+3. **Link to the pin view.** Under "Link to the pin view", say that a box is the board's MCU, one of its devices or one of its buses. The box then shows the facts the pin view holds, and "Show in the pin view" jumps there. If the device or bus is later removed, the box gets a warning.
+4. **Show what leaves the board.** Add an off-board box with **+ Off-board**, say which board it stands for, and draw a line to it from the block on your board. Under "Between boards", tie that line to a connection the board is on, or create the connection from there.
+
+The **Architecture** tab next to the Overview puts the diagrams of all boards on one plane.
+
+- Each board is a frame with its diagram inside. Off-board boxes are left out: the other board's own diagram stands there instead.
+- Each connection between boards is a line in the colour of its kind. It ends at the block whose line you tied to it, or at the board's frame if no line is tied.
+- Drag a frame to arrange the plane. The position is saved in that board's file, so arranging three boards is three drafts; the strip above the canvas lists them with a **Propose** button each.
+- Select a line to see the connection and each board's end of it. Drag from one frame to another to start a new connection with both boards ticked. Double-click a frame to open that board's diagram.
+- **Export PNG**, here and in a board's own view, downloads the picture in light colours for reports and slides.
+
+Positions on the grid are part of the file, so moving a box shows as a changed line in the pull request.
+
 ## Review
 
 CI runs `npm run check:configs` on every pull request. Errors fail the check. Warnings and open items do not: a board that only lists what it needs is a valid state. Ask the team that owns the board to review, and every team whose board is on a connection the change touches.

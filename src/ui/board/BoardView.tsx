@@ -6,6 +6,7 @@ import { findPins } from '../../core/search'
 import { applyPick, pickCandidates, pickFunction } from '../../state/actions'
 import { useBoardStatus } from '../../state/hooks'
 import { useStore } from '../../state/store'
+import { BoardUnavailable } from './BoardUnavailable'
 import { ChipCanvas } from './ChipCanvas'
 import { Inspector } from './Inspector'
 import { IssueList } from './IssueList'
@@ -42,25 +43,7 @@ export function BoardView({ boardId }: { boardId: string }) {
     }
   }, [boardId, setPicking])
 
-  if (!entry) {
-    return (
-      <div className="chip-empty">
-        <p>There is no board "{boardId}".</p>
-        <a href="#/overview">Back to the overview</a>
-      </div>
-    )
-  }
-  if (!board) {
-    return (
-      <div className="overview">
-        <h2>configs/{boardId}.yaml could not be read</h2>
-        <div className="notice notice-error">
-          <ul className="plain">{entry.published?.errors.map((error) => <li key={error}>{error}</li>)}</ul>
-        </div>
-        <p className="muted">Fix the file in the repository. The app shows the board again once the file is valid.</p>
-      </div>
-    )
-  }
+  if (!entry || !board) return <BoardUnavailable boardId={boardId} entry={entry} />
 
   const candidates = picking && mcu ? pickCandidates(board, mcu, picking) : null
   const pickingFor = picking ? pickFunction(board, picking) : null

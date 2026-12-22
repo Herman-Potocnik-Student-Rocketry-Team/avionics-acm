@@ -29,20 +29,21 @@ const WHAT_EACH_BOARD_GETS: Partial<Record<ConnectionKind, string>> = {
 export function NewConnectionDialog({
   statuses,
   existing,
-  presetBoardId,
+  presetBoardIds = [],
   onClose,
   onCreated,
 }: {
   statuses: BoardStatus[]
   existing: Connection[]
-  presetBoardId?: string
+  /** Boards that start ticked. */
+  presetBoardIds?: string[]
   onClose: () => void
   onCreated: (connectionId: string) => void
 }) {
   const [kind, setKind] = useState<ConnectionKind>('can')
   const [name, setName] = useState('')
   /** Board id to the bus it joins through; an empty string means a new need. */
-  const [chosen, setChosen] = useState<Record<string, string>>(presetBoardId ? { [presetBoardId]: '' } : {})
+  const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(presetBoardIds.map((boardId) => [boardId, ''])))
 
   const boards = statuses.flatMap((status) => status.board ?? [])
   const taken = existing.some((connection) => connection.id === name)

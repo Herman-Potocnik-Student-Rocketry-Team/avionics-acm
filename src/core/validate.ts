@@ -2,6 +2,7 @@
 // wiring described is possible on the chosen MCU. What a device is for, or how
 // important it is, is not this tool's business.
 
+import { validateArchitecture } from './architecture'
 import { hasChipSelect } from './device'
 import { COUNTED_KINDS, KINDS, signalName, type BusKind } from './protocols'
 import { instancesOf, pinSupports, pinUsage, type McuIndex, type PinUse } from './resolve'
@@ -19,6 +20,10 @@ export interface Issue {
   pin?: string
   /** Board-to-board connection the issue is about. */
   connectionId?: string
+  /** Box or note of the architecture diagram the issue is about. */
+  boxId?: string
+  /** Line of the architecture diagram the issue is about. */
+  lineId?: string
 }
 
 export interface ValidateOptions {
@@ -262,6 +267,8 @@ export function validateBoard(board: Board, mcu: McuIndex | null, options: Valid
         : { severity: 'error', code: 'pin-conflict', pin, message: `${pin} is used ${uses.length} times: ${list}.` },
     )
   }
+
+  issues.push(...validateArchitecture(board))
 
   return issues
 }

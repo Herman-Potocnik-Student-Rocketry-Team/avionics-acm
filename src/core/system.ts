@@ -129,10 +129,18 @@ export function buildConnections(boards: Board[]): Connection[] {
   return connections.sort((a, b) => rank(a.kind) - rank(b.kind) || a.id.localeCompare(b.id))
 }
 
+/** Every board-to-board connection the board has an end on. */
+export function connectionIdsOf(board: Board): Set<string> {
+  return new Set([
+    ...board.buses.flatMap((bus) => bus.connection ?? []),
+    ...board.pins.flatMap((pin) => pin.connection ?? []),
+    ...board.connections.map((entry) => entry.id),
+  ])
+}
+
 /** An issue that involves more than one board, attributed to one of them. */
 export interface SystemIssue extends Issue {
   boardId: string
-  connectionId: string
 }
 
 function where(member: ConnectionMember): Pick<Issue, 'busId' | 'pin'> {
@@ -196,6 +204,19 @@ export function validateSystem(boards: Board[]): SystemIssue[] {
           ...where(member),
           message: `Connection ${id} joins ${boardIds.length} boards (${boardIds.join(', ')}); a UART normally joins two.`,
         })
+      }
+    }
+  }
+
+  // An off-board box can say which board it stands for. Whether that board exists is only known here.
+  const known = new Set(boards.map((board) => board.id))
+  for (const board of boards) {
+    for (const box of board.architecture.boxes) {
+      if (!box.offboard || box.board === null) continue
+      if (box.board === board.id) {
+        issues.push({ severity: 'warning', code: 'arch-board-unknown', boardId: board.id, boxId: box.id, message: `Architecture box ${box.id}: it is off-board but stands for this board itself.` })
+      } else if (!known.has(box.board)) {
+        issues.push({ severity: 'warning', code: 'arch-board-unknown', boardId: board.id, boxId: box.id, message: `Architecture box ${box.id}: there is no board ${box.board} for it to stand for.` })
       }
     }
   }

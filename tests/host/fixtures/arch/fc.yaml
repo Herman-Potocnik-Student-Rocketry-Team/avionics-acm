@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: fc
+name: Main Flight Computer
+team: Main FC
+mcu:
+  ref: STM32H753ZITx
+  pin_data: fixture
+buses:
+  - id: spi1
+    kind: spi
+    instance: SPI1
+    label: Sensor bus A
+    pins: { SCK: PA5, MISO: PA6, MOSI: PA7 }
+  - id: fdcan1
+    kind: can
+    instance: FDCAN1
+    connection: avionics_can
+    pins: { TX: PD1, RX: PD0 }
+devices:
+  - id: imu_a
+    name: IMU A
+    part: ICM-42688-P
+    protocol: spi
+    bus: spi1
+    pins:
+      - { name: CS, pin: PE4, function: GPIO_Output }
+pins:
+  - { pin: PB3, function: GPIO_Output, label: PYRO_FIRE, connection: pyro_fire }
+architecture:
+  frame: [ 40, 2 ]
+  legend:
+    - { color: orange, label: MCU }
+    - { color: blue, label: Sensors }
+  boxes:
+    - id: mcu
+      name: MCU
+      part: STM32H753ZI
+      purpose: Runs the flight software.
+      components:
+        - 25 MHz crystal
+        - SWD header
+      owner: Main FC
+      links:
+        - { label: Datasheet, url: https://example.com/h753.pdf }
+      notes: |-
+        Line one
+        Line two
+      at: [ 24, 2 ]
+      size: [ 8, 22 ]
+      color: orange
+      ref: { type: mcu }
+    - id: sensors_a
+      name: Sensor branch A
+      at: [ 2, 2 ]
+      size: [ 12, 14 ]
+      border: dashed
+    - id: imu_a
+      name: IMU A
+      parent: sensors_a
+      at: [ 2, 2 ]
+      size: [ 8, 3 ]
+      color: blue
+      ref: { type: device, id: imu_a }
+    - id: baro_a
+      name: Baro A
+      parent: sensors_a
+      at: [ 2, 6 ]
+      size: [ 8, 3 ]
+      color: blue
+    - id: can_xcvr
+      name: CAN FD transceiver
+      at: [ 36, 4 ]
+      size: [ 8, 3 ]
+      ref: { type: bus, id: fdcan1 }
+    - id: other_boards
+      name: Other boards on CAN FD
+      at: [ 48, 4 ]
+      size: [ 10, 3 ]
+      border: dashed
+      offboard: true
+    - id: psu
+      name: PSU
+      at: [ 36, 14 ]
+      size: [ 12, 10 ]
+      border: dashed
+      offboard: true
+      board: psu
+    - id: pyro
+      name: Pyro MOSFET
+      parent: psu
+      at: [ 2, 2 ]
+      size: [ 8, 3 ]
+  notes:
+    - id: note
+      text: Sensor branch B mirrors branch A.
+      at: [ 2, 18 ]
+      size: [ 12, 3 ]
+  lines:
+    - { id: line, from: mcu, to: imu_a, label: "SPI 1, CS 1, (INT)", kind: spi, arrows: both }
+    - { id: line_2, from: mcu, to: baro_a, label: I2C 1, kind: i2c, arrows: both }
+    - { id: line_3, from: mcu, to: can_xcvr, label: FDCAN1, kind: can, arrows: both }
+    - { id: line_4, from: can_xcvr, to: other_boards, arrows: both, connection: avionics_can }
+    - { id: line_5, from: mcu, from_side: right, to: pyro, to_side: left, label: GPIO, arrows: forward, style: dashed, connection: pyro_fire }

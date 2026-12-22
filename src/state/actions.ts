@@ -1,6 +1,7 @@
 // Edits to a board. Each one goes through the store, so it lands in the board's draft.
 
 import { PIN_DATA } from '../config'
+import { clearLineConnection, renameLineConnection, retargetRef } from '../core/architecture'
 import { applyDeviceProtocol, defaultDevicePins } from '../core/device'
 import { KINDS, splitSignal, signalName, type BusKind } from '../core/protocols'
 import { pinsForFunction, pinUsage, type McuIndex } from '../core/resolve'
@@ -36,7 +37,7 @@ export function removeBus(boardId: string, busId: string): void {
   select(boardId, null)
 }
 
-/** Change a bus id and every device reference to it. Returns false when the new id is unusable. */
+/** Change a bus id and every reference to it: its devices, and the boxes of the diagram that are linked to it. Returns false when the new id is unusable. */
 export function renameBus(boardId: string, busId: string, nextId: string): boolean {
   const board = useStore.getState().boards[boardId]
   const buses = (board?.draft ?? board?.published?.board)?.buses ?? []
@@ -44,6 +45,7 @@ export function renameBus(boardId: string, busId: string, nextId: string): boole
   edit(boardId, (draft) => {
     for (const bus of draft.buses) if (bus.id === busId) bus.id = nextId
     for (const device of draft.devices) if (device.bus === busId) device.bus = nextId
+    retargetRef(draft.architecture, 'bus', busId, nextId)
   })
   select(boardId, { type: 'bus', busId: nextId })
   return true
@@ -94,6 +96,8 @@ export function renameDevice(boardId: string, deviceId: string, nextId: string):
   if (!/^[a-z][a-z0-9_]*$/.test(nextId) || nextId.length > 40 || devices.some((device) => device.id === nextId)) return false
   edit(boardId, (draft) => {
     for (const device of draft.devices) if (device.id === deviceId) device.id = nextId
+    // A box of the diagram that is linked to the device stays linked to it.
+    retargetRef(draft.architecture, 'device', deviceId, nextId)
   })
   select(boardId, { type: 'device', deviceId: nextId })
   return true
@@ -191,6 +195,7 @@ export function setDeviceName(boardId: string, deviceId: string, name: string): 
     if (isAutoId(device.id, 'device', device.name)) {
       nextId = uniqueId(slugify(name, 'device'), board.devices.filter((other) => other !== device).map((other) => other.id))
       device.id = nextId
+      retargetRef(board.architecture, 'device', deviceId, nextId)
     }
     device.name = name
   })
@@ -207,6 +212,7 @@ export function setBusInstance(boardId: string, busId: string, instance: string 
       nextId = uniqueId(slugify(instance, bus.kind), board.buses.filter((other) => other !== bus).map((other) => other.id))
       for (const device of board.devices) if (device.bus === bus.id) device.bus = nextId
       bus.id = nextId
+      retargetRef(board.architecture, 'bus', busId, nextId)
     }
     bus.instance = instance
     bus.pins = {}
@@ -280,6 +286,7 @@ export function joinConnection(boardId: string, connectionId: string, kind: Conn
  * Take a board off a connection. A bus that this draft added and that is still an empty
  * need existed only for the connection, so it goes too. Any other bus, and any pin, stays
  * on the board and is detached: a need the team already published is theirs to remove.
+ * Lines of the diagram that were tied to the connection stay as plain lines.
  */
 export function leaveConnection(boardId: string, connectionId: string): void {
   const publishedBusIds = new Set(useStore.getState().boards[boardId]?.published?.board?.buses.map((bus) => bus.id) ?? [])
@@ -295,6 +302,7 @@ export function leaveConnection(boardId: string, connectionId: string): void {
     for (const bus of board.buses) if (bus.connection === connectionId) bus.connection = null
     for (const direct of board.pins) if (direct.connection === connectionId) direct.connection = null
     board.connections = board.connections.filter((entry) => entry.id !== connectionId)
+    clearLineConnection(board.architecture, connectionId)
   })
   // Do not leave the board's selection pointing at something that is gone.
   const state = useStore.getState()
@@ -331,6 +339,8 @@ export function renameConnection(connectionId: string, nextId: string): boolean 
       const already = draft.connections.some((entry) => entry.id === nextId)
       draft.connections = draft.connections.filter((entry) => !(already && entry.id === connectionId))
       for (const entry of draft.connections) if (entry.id === connectionId) entry.id = nextId
+      // Lines of the diagram that are tied to the connection stay tied to it.
+      renameLineConnection(draft.architecture, connectionId, nextId)
     })
     const selected = useStore.getState().selection[boardId]
     if (selected?.type === 'connection' && selected.connectionId === connectionId) select(boardId, { type: 'connection', connectionId: nextId })

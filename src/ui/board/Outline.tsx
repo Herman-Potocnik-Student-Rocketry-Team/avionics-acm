@@ -13,7 +13,7 @@ import { McuPicker } from './McuPicker'
 /** The dialog needs every board; it is only mounted while open, so the board tab does not load them otherwise. */
 function NewConnectionFromBoard({ boardId, existing, onClose }: { boardId: string; existing: Connection[]; onClose: () => void }) {
   const statuses = useAllBoardStatuses()
-  return <NewConnectionDialog statuses={statuses} existing={existing} presetBoardId={boardId} onClose={onClose} onCreated={onClose} />
+  return <NewConnectionDialog statuses={statuses} existing={existing} presetBoardIds={[boardId]} onClose={onClose} onCreated={onClose} />
 }
 
 export function Outline({ boardId, status, selection }: { boardId: string; status: BoardStatus; selection: Selection }) {

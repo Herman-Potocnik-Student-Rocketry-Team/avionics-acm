@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
@@ -7,6 +7,65 @@ export function Field({ label, children, hint }: { label: string; children: Reac
       {children}
       {hint && <span className="small muted">{hint}</span>}
     </label>
+  )
+}
+
+/** Text field for an id: applied when the field loses focus, rejected with a message when unusable. */
+export function IdField({ value, onCommit, label = 'Id', hint }: { value: string; onCommit: (next: string) => boolean; label?: string; hint?: string }) {
+  const [text, setText] = useState(value)
+  const [bad, setBad] = useState(false)
+  useEffect(() => {
+    setText(value)
+    setBad(false)
+  }, [value])
+  return (
+    <Field label={label} hint={bad ? 'Lowercase letters, digits and underscores, starting with a letter, not already used.' : hint}>
+      <input
+        className="input mono"
+        value={text}
+        aria-invalid={bad}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => {
+          if (text === value) return
+          setBad(!onCommit(text))
+        }}
+      />
+    </Field>
+  )
+}
+
+/**
+ * Text input for a value that may not be empty. The field itself can be emptied while
+ * typing, so a name can be deleted and retyped. The stored value follows the field
+ * whenever there is text. A field left empty is an edit given up: it goes back to what
+ * it held when the editing started.
+ */
+export function RequiredText({ value, onCommit, className = 'input', label }: { value: string; onCommit: (next: string) => void; className?: string; label?: string }) {
+  const [text, setText] = useState(value)
+  const [stored, setStored] = useState(value)
+  const before = useRef(value)
+  // The stored value changed (our own edit, or another row or device now shows here): show it.
+  if (stored !== value) {
+    setStored(value)
+    setText(value)
+  }
+  return (
+    <input
+      className={className}
+      aria-label={label}
+      value={text}
+      onFocus={() => (before.current = value)}
+      onChange={(event) => {
+        setText(event.target.value)
+        if (event.target.value !== '') onCommit(event.target.value)
+      }}
+      onBlur={() => {
+        if (text !== '') return
+        // Deleting character by character stored each shorter name on the way; undo that too.
+        setText(before.current)
+        if (before.current !== value) onCommit(before.current)
+      }}
+    />
   )
 }
 

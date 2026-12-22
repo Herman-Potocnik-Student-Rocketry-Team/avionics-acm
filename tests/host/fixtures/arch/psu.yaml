@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: psu
+name: Power Supply Unit
+team: PSU
+mcu: null
+buses:
+  - id: can
+    kind: can
+    connection: avionics_can
+devices: []
+pins: []
+connections:
+  - { id: pyro_fire, kind: signal }
+  - { id: umbilical, kind: other }
+architecture:
+  boxes:
+    - id: pyro_switch
+      name: Pyro MOSFET
+      at: [ 12, 0 ]
+      size: [ 8, 3 ]
+    - id: fc
+      name: Flight computer
+      at: [ 0, 0 ]
+      size: [ 8, 3 ]
+      border: dashed
+      offboard: true
+      board: fc
+  lines:
+    - { id: line, from: fc, to: pyro_switch, label: Fire, arrows: forward, connection: pyro_fire }

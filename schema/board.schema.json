@@ -354,6 +354,528 @@
         ],
         "additionalProperties": false
       }
+    },
+    "architecture": {
+      "default": {
+        "frame": null,
+        "legend": [],
+        "boxes": [],
+        "notes": [],
+        "lines": []
+      },
+      "description": "Block diagram of the board: boxes, notes and the lines between boxes.",
+      "type": "object",
+      "properties": {
+        "frame": {
+          "default": null,
+          "description": "Where the board sits on the combined plane, in grid cells. Left out until someone places it.",
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "legend": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "enum": [
+                  "blue",
+                  "emerald",
+                  "violet",
+                  "orange",
+                  "cyan",
+                  "pink",
+                  "lime",
+                  "indigo",
+                  "teal",
+                  "yellow"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "color",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "boxes": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "Unique among the boxes and notes of the board. Lines refer to a box by this id."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "part": {
+                "default": "",
+                "description": "Part number, free text.",
+                "type": "string"
+              },
+              "purpose": {
+                "default": "",
+                "description": "What the block is for.",
+                "type": "string"
+              },
+              "components": {
+                "default": [],
+                "description": "Parts inside the block, free text.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "owner": {
+                "default": "",
+                "description": "Person or sub-team responsible.",
+                "type": "string"
+              },
+              "links": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "notes": {
+                "default": "",
+                "type": "string"
+              },
+              "parent": {
+                "default": null,
+                "description": "Id of the box this one sits inside.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Position in grid cells, [x, y]. Relative to the parent box when there is one."
+              },
+              "size": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Size in grid cells, [width, height]."
+              },
+              "color": {
+                "default": null,
+                "description": "What a colour means is written in the legend.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "blue",
+                      "emerald",
+                      "violet",
+                      "orange",
+                      "cyan",
+                      "pink",
+                      "lime",
+                      "indigo",
+                      "teal",
+                      "yellow"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "border": {
+                "default": "solid",
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed"
+                ]
+              },
+              "ref": {
+                "default": null,
+                "description": "The item of the pin-level config this box stands for: the MCU, a device or a bus.",
+                "anyOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "mcu"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "device"
+                          },
+                          "id": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "pattern": "^[a-z][a-z0-9_]*$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "bus"
+                          },
+                          "id": {
+                            "type": "string",
+                            "maxLength": 40,
+                            "pattern": "^[a-z][a-z0-9_]*$"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "offboard": {
+                "default": false,
+                "description": "True for a box that stands for something outside this board. Not drawn on the combined plane.",
+                "type": "boolean"
+              },
+              "board": {
+                "default": null,
+                "description": "For an off-board box: id of the board it stands for.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "at",
+              "size"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "default": [],
+          "description": "Free-standing text on the diagram.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "Unique among the boxes and notes of the board."
+              },
+              "text": {
+                "default": "",
+                "type": "string"
+              },
+              "parent": {
+                "default": null,
+                "description": "Id of the box this one sits inside.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Position in grid cells, [x, y]. Relative to the parent box when there is one."
+              },
+              "size": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Size in grid cells, [width, height]."
+              }
+            },
+            "required": [
+              "id",
+              "at",
+              "size"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lines": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "Unique among the lines of the board."
+              },
+              "from": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "Id of the box the line starts at."
+              },
+              "from_side": {
+                "default": null,
+                "description": "Side of that box. Left out: chosen from where the boxes sit.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "right",
+                      "bottom",
+                      "left"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "description": "Id of the box the line ends at."
+              },
+              "to_side": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "right",
+                      "bottom",
+                      "left"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "label": {
+                "default": "",
+                "type": "string"
+              },
+              "kind": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "can",
+                      "uart",
+                      "spi",
+                      "i2c",
+                      "usb",
+                      "sdmmc",
+                      "qspi",
+                      "signal",
+                      "power",
+                      "rf",
+                      "other"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "arrows": {
+                "default": "none",
+                "description": "forward: an arrowhead at the `to` end. both: at both ends.",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "forward",
+                  "both"
+                ]
+              },
+              "style": {
+                "default": "solid",
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "dashed"
+                ]
+              },
+              "connection": {
+                "default": null,
+                "description": "For a line into an off-board box: name of the board-to-board connection it draws.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../schema/board.schema.json
+schema: 1
+id: rfc
+name: Radio Flight Computer
+team: RFC
+mcu: null
+buses:
+  - id: can
+    kind: can
+    connection: avionics_can
+devices: []
+pins: []
+architecture:
+  frame: [ 0, 40 ]
+  boxes:
+    - id: radio
+      name: Radio
+      at: [ 5, 5 ]
+      size: [ 8, 4 ]
