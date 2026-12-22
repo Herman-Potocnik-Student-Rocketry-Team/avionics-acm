@@ -3,7 +3,14 @@ schema: 1
 id: telemetry
 name: Telemetry
 team: RFC
-mcu: null
-buses: []
+mcu:
+  ref: STM32H753ZITx
+  pin_data: STM32CubeMX-DB.6.0.190
+buses:
+  - id: fdcan2
+    kind: can
+    instance: FDCAN2
+    connection: avionics_main_can
+    pins: { TX: PB13, RX: PB12 }
 devices: []
 pins: []
